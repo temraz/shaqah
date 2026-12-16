@@ -1098,5 +1098,14 @@
   "Uploading {n} files… please wait": "بنرفع {n} ملفات… استنى لحظة",
   "Uploading… please wait": "بنرفع… استنى لحظة",
   "Your apartment is live and tenants can see it. We are assigning a property manager to handle the visits, usually within 24 hours.": "شقتك اتعرضت والمستأجرين يقدروا يشوفوها. وبنعيّن مدير عقاري يتابع المعاينات، غالباً خلال 24 ساعة.",
-  "Tenants can find it and request visits now. We are assigning a property manager to handle the visits, and you will see every request here.": "المستأجرين يقدروا يلاقوها ويطلبوا معاينة من دلوقتي. وبنعيّن مدير عقاري يتابع المعاينات، وهتشوف كل طلب هنا."
+  "Tenants can find it and request visits now. We are assigning a property manager to handle the visits, and you will see every request here.": "المستأجرين يقدروا يلاقوها ويطلبوا معاينة من دلوقتي. وبنعيّن مدير عقاري يتابع المعاينات، وهتشوف كل طلب هنا.",
+  "{f} apartments for rent in {area}": "شقق {f} للإيجار في {area}",
+  "Apartments for rent in {area}": "شقق للإيجار في {area}",
+  "Apartments for rent in Cairo and Giza": "شقق للإيجار في القاهرة والجيزة",
+  "Pick an area to see every apartment for rent there.": "اختار المنطقة وشوف كل الشقق المتاحة للإيجار فيها.",
+  "See all apartments with filters": "شوف كل الشقق بالفلاتر",
+  "By furnishing": "حسب الفرش",
+  "Nearby areas": "مناطق قريبة",
+  "{n} apartments available": "{n} شقة متاحة",
+  "{what} for rent in {area}": "{what} للإيجار في {area}"
 }

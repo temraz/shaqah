@@ -4,13 +4,14 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/brand/icon-64.png" />
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-    <meta property="og:image" content="/brand/icon-512.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#F0F0F0" />
-    <title>شقة Shaqah</title>
+    <!-- In production nginx fills in each page's title, description, share preview and structured data (backend seo.go). -->
+    <!--# config errmsg="" -->
+    <!--# include virtual="/__seo/head$request_uri" -->
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><!--# include virtual="/__seo/body$request_uri" --></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

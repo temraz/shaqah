@@ -70,6 +70,10 @@ func (s *Server) Routes() http.Handler {
 
 	// Public: landing, browse, apartment page, fees
 	pub("GET /api/v1/config", s.publicConfig)
+	pub("GET /seo/head/{path...}", s.seoHead)
+	pub("GET /seo/body/{path...}", s.seoBody)
+	pub("GET /sitemap.xml", s.sitemapXML)
+	pub("GET /robots.txt", s.robotsTxt)
 	pub("GET /api/v1/apartments", s.browseApartments)
 	pub("GET /api/v1/apartments/{id}", s.optionalUser(s.getApartment))
 	auth("POST /api/v1/uploads", s.upload)

@@ -17,6 +17,7 @@ import { useMe } from '@/api/session';
 import { Facts, Gallery, aptTitle } from '@/features/shared/apartment';
 import type { Apartment, MoveIn, Visit } from '@/api/types';
 import { LoadingView } from '@/components/ui';
+import { usePageTitle } from '@/lib/seo';
 
 interface PageData {
   apartment: Apartment;
@@ -37,6 +38,8 @@ export function ApartmentPage({ base = '/apartments' }: { base?: string }) {
   const [visitOpen, setVisitOpen] = useState(false);
   const [params] = useSearchParams();
   const q = useQuery({ queryKey: ['apartment', id, me?.id], queryFn: () => get<PageData>(`/apartments/${id}`) });
+  const seen = q.data?.apartment;
+  usePageTitle(seen && seen.status !== 'draft' ? t('{what} for rent in {area}', { what: aptTitle(t, seen), area: t(seen.area_short) }) : undefined);
   const toggleSave = useMutation({
     mutationFn: (on: boolean) => (on ? put(`/me/saved/${id}`) : del(`/me/saved/${id}`)),
     onSettled: () => {
@@ -53,7 +56,18 @@ export function ApartmentPage({ base = '/apartments' }: { base?: string }) {
     if (me.role === 'broker' && a.broker_id === me.id) return <Navigate to={`/broker/apartments/${a.id}`} replace />;
     if (me.role === 'owner' && a.owner_id === me.id) return <Navigate to={`/owner/apartments/${a.id}`} replace />;
   }
-  if (!a || a.status === 'draft') return <EmptyState icon={MapPin} title="Apartment not found" action={<Link to={base} className="font-semibold text-accent">{t('Back to apartments')}</Link>} />;
+  if (!a || a.status === 'draft')
+    return (
+      <EmptyState
+        icon={MapPin}
+        title="Apartment not found"
+        action={
+          <Link to={base} className="font-semibold text-accent">
+            {t('Back to apartments')}
+          </Link>
+        }
+      />
+    );
 
   const broker = q.data?.broker;
   const isTenant = me?.role === 'tenant';
@@ -148,7 +162,9 @@ export function ApartmentPage({ base = '/apartments' }: { base?: string }) {
               </InfoNote>
             ) : myVisit ? (
               <InfoNote tone="success" icon={CalendarCheck} className="mt-4">
-                {t(myVisit.status === 'new' ? 'Visit requested for {d}. The property manager will confirm soon.' : 'Visit confirmed for {d}.', { d: `${dateLabel(lang, myVisit.date)} · ${t(myVisit.slot)}` })}
+                {t(myVisit.status === 'new' ? 'Visit requested for {d}. The property manager will confirm soon.' : 'Visit confirmed for {d}.', {
+                  d: `${dateLabel(lang, myVisit.date)} · ${t(myVisit.slot)}`,
+                })}
               </InfoNote>
             ) : me && !isTenant ? (
               <InfoNote className="mt-4">{t('Sign in with a tenant account to request a visit.')}</InfoNote>
@@ -281,7 +297,12 @@ function MoveInCosts({ a, m }: { a: Apartment; m: MoveIn }) {
       lines={[
         { icon: Wallet, label: t(m.first_months === 1 ? 'First month rent' : 'First payment ({n} months)', { n: m.first_months }), amount: m.first },
         { icon: ShieldCheck, label: t('Deposit ({n} months)', { n: a.deposit_months }), sub: t('Refunded when you leave, minus any damage'), amount: m.deposit },
-        { icon: BadgePercent, label: t('Platform fee ({p}% of a year’s rent)', { p: m.commission_pct }), sub: t('{x} × 12 months × {p}%', { x: money(lang, m.rent), p: m.commission_pct }), amount: m.commission },
+        {
+          icon: BadgePercent,
+          label: t('Platform fee ({p}% of a year’s rent)', { p: m.commission_pct }),
+          sub: t('{x} × 12 months × {p}%', { x: money(lang, m.rent), p: m.commission_pct }),
+          amount: m.commission,
+        },
       ]}
       totalLabel={t('Total to move in')}
       total={m.total}

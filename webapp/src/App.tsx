@@ -24,7 +24,8 @@ function DocumentLang() {
   const { lang } = useT();
   useEffect(() => {
     applyDocumentLang(lang);
-    document.title = lang === 'ar' ? 'شقة · Shaqah' : 'Shaqah · شقة';
+    // The server sends each page's own title; this is only for local development without it.
+    if (!document.title) document.title = lang === 'ar' ? 'شقة · Shaqah' : 'Shaqah · شقة';
   }, [lang]);
   return null;
 }

@@ -14,6 +14,7 @@ import { PageHeader } from '@/layouts/PageHeader';
 import { LoadMore, useInfiniteList } from '@/api/infinite';
 import { useSaved } from '@/api/hooks';
 import { ApartmentCard } from '@/features/shared/apartment';
+import { usePageTitle } from '@/lib/seo';
 import type { Apartment } from '@/api/types';
 
 const BEDS = ['1', '2', '3', '4+'];
@@ -45,7 +46,24 @@ interface Filters {
   pets: boolean;
 }
 
-const EMPTY: Filters = { types: [], area: '', addressKind: [], minSqm: 0, floors: [], beds: [], baths: '', furnishing: [], kitchen: [], amenities: [], maxRent: 0, minContract: '', payEvery: [], available: '', suits: [], pets: false };
+const EMPTY: Filters = {
+  types: [],
+  area: '',
+  addressKind: [],
+  minSqm: 0,
+  floors: [],
+  beds: [],
+  baths: '',
+  furnishing: [],
+  kitchen: [],
+  amenities: [],
+  maxRent: 0,
+  minContract: '',
+  payEvery: [],
+  available: '',
+  suits: [],
+  pets: false,
+};
 
 /** The filters as GET /apartments query parameters (the API filters with its "listed" indexes). */
 function toQuery(f: Filters, sort: string): string {
@@ -88,10 +106,11 @@ function Group({ title, count, open, onToggle, children }: { title: string; coun
   );
 }
 
-export function BrowsePage({ base = '/apartments' }: { base?: string }) {
+export function BrowsePage({ base = '/apartments', preset, title, below }: { base?: string; preset?: Partial<Filters>; title?: string; below?: ReactNode }) {
   const { t } = useT();
   const [params] = useSearchParams();
-  const [f, setF] = useState<Filters>({ ...EMPTY, area: params.get('area') ?? '' });
+  const [f, setF] = useState<Filters>({ ...EMPTY, area: params.get('area') ?? '', ...preset });
+  usePageTitle(base === '/apartments' && !title ? t('Apartments for rent') : undefined);
   const [sort, setSort] = useState('Newest');
   const [showFilters, setShowFilters] = useState(false);
   const [open, setOpen] = useState<Record<string, boolean>>({ place: true, rooms: true, terms: false });
@@ -226,15 +245,20 @@ export function BrowsePage({ base = '/apartments' }: { base?: string }) {
   );
 
   return (
-    <div className={base === '/apartments' ? 'mx-auto max-w-page px-4 py-6 md:px-6 md:py-8' : ''}>
-      <PageHeader title={t('Apartments for rent')} sub={t('{n} apartments available in Cairo and Giza', { n: q.first?.total ?? 0 })} />
+    <div className={base === '/apartments' || title ? 'mx-auto max-w-page px-4 py-6 md:px-6 md:py-8' : ''}>
+      <PageHeader title={title ?? t('Apartments for rent')} sub={t(title ? '{n} apartments available' : '{n} apartments available in Cairo and Giza', { n: q.first?.total ?? 0 })} />
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         <aside className="hidden lg:block">
           <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-card bg-card p-5">{filters}</div>
         </aside>
         <div>
           <div className="mb-4 flex items-center gap-2 lg:hidden">
-            <button type="button" onClick={() => setShowFilters(!showFilters)} className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-body font-semibold lg:hidden" aria-expanded={showFilters}>
+            <button
+              type="button"
+              onClick={() => setShowFilters(!showFilters)}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-body font-semibold lg:hidden"
+              aria-expanded={showFilters}
+            >
               <SlidersHorizontal className="h-4 w-4" aria-hidden />
               {t('Filters')}
               {active > 0 && <span className="rounded-full bg-accent px-1.5 text-tiny font-bold text-white">{active}</span>}
@@ -253,6 +277,7 @@ export function BrowsePage({ base = '/apartments' }: { base?: string }) {
             </div>
           )}
           <LoadMore list={q} />
+          {below}
         </div>
       </div>
     </div>

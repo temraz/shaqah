@@ -11,6 +11,7 @@ import { LandingPage } from '@/features/landing/LandingPage';
 import { LoginPage, RegisterPage } from '@/features/auth/AuthPages';
 import { BrowsePage } from '@/features/tenant/BrowsePage';
 import { ApartmentPage } from '@/features/tenant/ApartmentPage';
+import { AreaPage, AreasIndexPage } from '@/features/tenant/AreaPage';
 import { MyVisitsPage, SavedPage } from '@/features/tenant/TenantPages';
 import { MyRentalsPage, RentalPage } from '@/features/tenant/RentalPages';
 import { OwnerHomePage } from '@/features/owner/OwnerHomePage';
@@ -77,11 +78,21 @@ export function AppRoutes() {
         <Route path="showcase/management" element={<Navigate to="/" replace />} />
         <Route path="apartments" element={<BrowsePage />} />
         <Route path="apartments/:id" element={<ApartmentPage />} />
+        <Route path="rent" element={<AreasIndexPage />} />
+        <Route path="rent/:slug" element={<AreaPage />} />
+        <Route path="rent/:slug/:furn" element={<AreaPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
       </Route>
 
-      <Route path="owner" element={<RequireRole role="owner"><OwnerShell /></RequireRole>}>
+      <Route
+        path="owner"
+        element={
+          <RequireRole role="owner">
+            <OwnerShell />
+          </RequireRole>
+        }
+      >
         <Route index element={<OwnerHomePage />} />
         <Route path="apartments/new" element={<ListingFormPage />} />
         <Route path="apartments/:id" element={<OwnerApartmentPage />} />
@@ -95,7 +106,14 @@ export function AppRoutes() {
         <Route path="contracts/:id/edit" element={<ContractBuilderPage />} />
       </Route>
 
-      <Route path="tenant" element={<RequireRole role="tenant"><TenantShell /></RequireRole>}>
+      <Route
+        path="tenant"
+        element={
+          <RequireRole role="tenant">
+            <TenantShell />
+          </RequireRole>
+        }
+      >
         <Route index element={<BrowsePage base="/tenant/apartments" />} />
         <Route path="apartments" element={<Navigate to="/tenant" replace />} />
         <Route path="apartments/:id" element={<ApartmentPage base="/tenant" />} />
@@ -105,7 +123,14 @@ export function AppRoutes() {
         <Route path="rentals/:id" element={<RentalPage />} />
       </Route>
 
-      <Route path="broker" element={<RequireRole role="broker"><BrokerShell /></RequireRole>}>
+      <Route
+        path="broker"
+        element={
+          <RequireRole role="broker">
+            <BrokerShell />
+          </RequireRole>
+        }
+      >
         <Route index element={<BrokerApartmentsPage />} />
         <Route path="opportunities" element={<Navigate to="/broker" replace />} />
         <Route path="opportunities/:id" element={<OpportunityPage />} />
@@ -117,7 +142,14 @@ export function AppRoutes() {
         <Route path="contracts/:id" element={<ContractBuilderPage />} />
       </Route>
 
-      <Route path="admin" element={<RequireRole role="admin"><AdminShell /></RequireRole>}>
+      <Route
+        path="admin"
+        element={
+          <RequireRole role="admin">
+            <AdminShell />
+          </RequireRole>
+        }
+      >
         <Route index element={<DashboardPage />} />
         <Route path="managers" element={<AdminPage />} />
         <Route path="settings" element={<SettingsPage />} />

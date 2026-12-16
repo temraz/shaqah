@@ -7,6 +7,7 @@ import { Logo } from '@/components/Logo';
 import { useMe } from '@/api/session';
 import { LanguageButton } from './LanguageButton';
 import { NotificationsBell } from './NotificationsBell';
+import { POPULAR_AREAS, areaSlug } from '@/lib/seo';
 
 export const HOME: Record<string, string> = { owner: '/owner', tenant: '/tenant', broker: '/broker', admin: '/admin' };
 
@@ -28,7 +29,14 @@ export function PublicShell() {
           </Link>
           <nav aria-label={t('Main')} className="hidden flex-1 items-center gap-1 md:flex">
             {MENU.map(([to, label]) => (
-              <NavLink key={to} to={to} end className={({ isActive }) => cx('inline-flex h-10 items-center rounded-full px-4 text-body font-semibold', isActive ? 'bg-accent-soft text-accent-deep' : 'text-ink hover:bg-surface-alt')}>
+              <NavLink
+                key={to}
+                to={to}
+                end
+                className={({ isActive }) =>
+                  cx('inline-flex h-10 items-center rounded-full px-4 text-body font-semibold', isActive ? 'bg-accent-soft text-accent-deep' : 'text-ink hover:bg-surface-alt')
+                }
+              >
                 {t(label)}
               </NavLink>
             ))}
@@ -55,7 +63,12 @@ export function PublicShell() {
         </div>
         <nav aria-label={t('Main')} className="flex gap-1 overflow-x-auto border-t border-line px-4 py-2 md:hidden">
           {MENU.map(([to, label]) => (
-            <NavLink key={to} to={to} end className={({ isActive }) => cx('inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-small font-semibold', isActive ? 'bg-accent-soft text-accent-deep' : 'text-ink')}>
+            <NavLink
+              key={to}
+              to={to}
+              end
+              className={({ isActive }) => cx('inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-small font-semibold', isActive ? 'bg-accent-soft text-accent-deep' : 'text-ink')}
+            >
               {t(label)}
             </NavLink>
           ))}
@@ -77,6 +90,23 @@ export function PublicShell() {
             </Link>
           </nav>
         </div>
+        <nav className="mx-auto max-w-page px-4 pb-8 md:px-6" aria-label={t('Apartments for rent')}>
+          <p className="mb-2 text-small font-semibold text-white/80">{t('Apartments for rent')}</p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-small text-white/60">
+            {POPULAR_AREAS.map((a) => (
+              <li key={a}>
+                <Link to={`/rent/${areaSlug(a)}`} className="hover:text-white">
+                  {t('Apartments for rent in {area}', { area: t(a) })}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link to="/rent" className="font-semibold text-white/80 hover:text-white">
+                {t('All areas')}
+              </Link>
+            </li>
+          </ul>
+        </nav>
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 border-t border-white/10 py-4 text-center text-small text-white/50">
           <span>© 2026 {t('Shaqah')}</span>
           <Link to="/terms" className="hover:text-white">
