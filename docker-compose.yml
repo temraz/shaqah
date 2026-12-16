@@ -1,0 +1,75 @@
+# Shaqah: everything runs in Docker. Ports never clash with Shattab
+# (Shattab uses 3000 web, 8080 api, 5433 db, 8025/1025 mail).
+#
+#   docker compose up -d --build   start / rebuild everything
+#   docker compose logs -f api     follow the API logs
+#   docker compose down            stop (data is kept)
+#   docker compose down -v         stop and wipe the database (demo data comes back on next start)
+#
+#   Web app   http://localhost:3100   (forwards /api and /uploads to the API)
+#   API       http://localhost:8180
+#   Postgres  localhost:5434          (user/password/db: shaqah)
+#   Mailpit   http://localhost:8125   (every email the API sends lands here)
+name: shaqah
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-shaqah}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shaqah}
+      POSTGRES_DB: ${POSTGRES_DB:-shaqah}
+    ports:
+      - "${DB_HOST_PORT:-5434}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shaqah} -d ${POSTGRES_DB:-shaqah}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mail:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "8125:8025"
+      - "1125:1025"
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-shaqah}:${POSTGRES_PASSWORD:-shaqah}@db:5432/${POSTGRES_DB:-shaqah}?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3100}
+      SMTP_HOST: ${SMTP_HOST:-mail}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-Shaqah <no-reply@shaqah.local>}
+      DEV_MODE: ${DEV_MODE:-true}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-eu-central-1}
+    ports:
+      - "${API_HOST_PORT:-8180}:8080"
+    volumes:
+      - uploads:/data/uploads
+
+  web:
+    build: ./webapp
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "${WEB_PORT:-3100}:80"   # http://localhost:3100
+
+volumes:
+  pgdata:
+  uploads:

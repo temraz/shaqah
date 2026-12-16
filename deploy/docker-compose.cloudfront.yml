@@ -1,0 +1,11 @@
+# Behind CloudFront (the Shattab server's setup): CloudFront gives the HTTPS address and talks plain HTTP to
+# this server on port 80, where the web container answers (web app + /api, /uploads, /healthz forwarded to the API).
+#   deploy/up.sh uses this file when CLOUDFRONT=1 is in .env
+name: shaqah
+
+services:
+  proxy: !reset null
+
+  web:
+    ports: !override
+      - "80:80"

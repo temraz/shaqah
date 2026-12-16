@@ -1,0 +1,4 @@
+.env
+uploads/
+*.log
+mail/preview.html

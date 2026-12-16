@@ -1,0 +1,85 @@
+# Production: HTTPS in front, real email, uploads in S3, no demo data, database closed to the internet,
+# nightly backups (kept 14 days on the server and copied to S3).
+# On the server (Docker installed, ports 80/443 open, DNS for $DOMAIN pointing at it):
+#   cp deploy/.env.prod.example .env    # then fill it in
+#   deploy/up.sh up -d --build
+name: shaqah
+
+services:
+  db:
+    ports: !reset []            # the database is not reachable from outside
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a strong POSTGRES_PASSWORD}
+
+  mail: !reset null             # real email goes through SMTP_* below
+
+  api:
+    depends_on: !override
+      db:
+        condition: service_healthy
+    ports: !reset []            # only the web container talks to the API
+    environment:
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM}
+      PUBLIC_URL: https://${DOMAIN:?set DOMAIN}
+      DEV_MODE: "false"
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}   # true only on a test server: fills an empty database with sample apartments
+      TRUST_PROXY: "true"
+      # Uploads go to the private S3 bucket; the server reads its keys from its IAM role.
+      S3_BUCKET: ${S3_BUCKET:-shaqah-uploads-079776948484}
+      S3_REGION: ${S3_REGION:-eu-central-1}
+      JWT_SECRET: ${JWT_SECRET:?set a long random JWT_SECRET}
+
+  web:
+    ports: !reset []            # only the proxy talks to the web container
+
+  # Gets and renews the HTTPS certificate automatically (Let's Encrypt).
+  proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Database dump every night (plus uploads kept on disk, if any); keeps 14 days in ./backups.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-shaqah}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-shaqah}
+    volumes:
+      - ./backups:/backups
+      - uploads:/uploads:ro
+      - ./deploy/backup.sh:/backup.sh:ro
+    # A failed run (database busy, disk full…) tries again in 5 minutes instead of waiting a day.
+    entrypoint: ["/bin/sh", "-c", "while true; do if /bin/sh /backup.sh; then sleep 86400; else sleep 300; fi; done"]
+
+  # Copies ./backups to S3 (backups/ in the uploads bucket) every night, so losing the server doesn't lose them.
+  backup-offsite:
+    image: amazon/aws-cli:2.22.35
+    restart: unless-stopped
+    depends_on: [backup]
+    environment:
+      AWS_REGION: ${S3_REGION:-eu-central-1}
+      BUCKET: ${S3_BUCKET:-shaqah-uploads-079776948484}
+    volumes:
+      - ./backups:/backups:ro
+    entrypoint: ["/bin/sh", "-c", "while true; do sleep 3600; aws s3 sync /backups \"s3://$$BUCKET/backups/\" --only-show-errors && sleep 82800; done"]
+
+volumes:
+  caddy_data:
+  caddy_config:

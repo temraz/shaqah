@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+  }
+  /* Arabic uses IBM Plex Sans Arabic first. */
+  html[lang='ar'] body {
+    @apply font-arabic;
+  }
+  /* Numbers, phones and codes read left-to-right inside Arabic text. */
+  .ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  :focus-visible {
+    outline-color: #2d6f87;
+  }
+}
+
+/* Lease print/PDF copy (ContractExport): an A4-width page, hidden on screen. */
+.lease-print {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 186mm; /* A4 (210mm) minus 12mm margins on each side */
+  background: #fff;
+  color: #1f2328;
+}
+/* While the PDF is being captured the copy must be laid out (but stays off screen). */
+.lease-print--capture {
+  left: -10000px;
+}
+.lease-print li,
+.lease-print tr,
+.lease-signatures {
+  break-inside: avoid;
+}
+
+
+/* Printing shows only the lease, on A4 portrait. */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body > *:not(#lease-print):not(.lease-print) {
+    display: none !important;
+  }
+  .lease-print {
+    position: static;
+    width: auto;
+  }
+  .lease-print .html2pdf__page-break {
+    break-after: page;
+  }
+}
+
