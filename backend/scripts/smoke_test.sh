@@ -71,10 +71,12 @@ CHK=$(req PUT "/contracts/$CID/checkin" "$BROKER" '[{"id":"a1","area":"Living ro
 [[ $(req PATCH "/opportunities/$OPP" "$BROKER" '{"stage":"Won"}' | jq -r .message) == *commission* ]] && check "can't close as Won without commission proof"
 [[ $(req POST "/opportunities/$OPP/win" "$BROKER" '{"tenant":{"files":[]}}' | jq -r .message) == *tenant* ]] && check "win needs the tenant's proof"
 [[ $(req GET "/opportunities/$OPP" "$BROKER" | jq .commission.tenant) == 7200 ]] && check "deal shows Shaqah's expected commission"
+# Raising the owner rate only affects apartments created afterwards: this deal's apartment keeps 0% for the owner.
 req PUT /admin/settings "$ADMIN" '{"owner_commission_pct":1,"tenant_commission_pct":2.5}' >/dev/null
-[[ $(req POST "/opportunities/$OPP/win" "$BROKER" '{"tenant":{"method":"InstaPay","files":[{"name":"t.jpg","url":"/uploads/t.jpg"}]}}' | jq -r .message) == *owner* ]] && check "win needs the owner's proof when the owner pays commission"
-WIN=$(req POST "/opportunities/$OPP/win" "$BROKER" '{"tenant":{"method":"InstaPay","files":[{"name":"t.jpg","url":"/uploads/t.jpg"}]},"owner":{"method":"Bank transfer","files":[{"name":"o.pdf","url":"/uploads/o.pdf"}]}}')
-[[ $(echo "$WIN" | jq -r .stage) == Won && $(echo "$WIN" | jq .commission_proof.owner.amount) == 2880 && $(echo "$WIN" | jq .commission_proof.tenant.amount) == 7200 ]] && check "tenant + owner proofs → Won"
+[[ $(req GET "/opportunities/$OPP" "$BROKER" | jq .commission.owner) == 0 ]] && check "new rates don't change an apartment that's already listed"
+NEWAPT=$(req POST /owner/apartments "$OWNER" '{}'); [[ $(echo "$NEWAPT" | jq .owner_commission_pct) == 1 && $(echo "$NEWAPT" | jq .tenant_commission_pct) == 2.5 ]] && check "a new apartment takes today's rates"
+WIN=$(req POST "/opportunities/$OPP/win" "$BROKER" '{"tenant":{"method":"InstaPay","files":[{"name":"t.jpg","url":"/uploads/t.jpg"}]}}')
+[[ $(echo "$WIN" | jq -r .stage) == Won && $(echo "$WIN" | jq .commission_proof.owner) == null && $(echo "$WIN" | jq .commission_proof.tenant.amount) == 7200 ]] && check "tenant proof → Won (owner pays nothing on this apartment)"
 BACK=$(req PATCH "/opportunities/$OPP" "$BROKER" '{"stage":"Negotiating"}')
 [[ $(echo "$BACK" | jq -r .stage) == Negotiating && $(echo "$BACK" | jq .commission_proof) == null ]] && check "moving a won deal back drops its commission proof"
 [[ $(req PATCH "/opportunities/$OPP" "$BROKER" '{"stage":"Won"}' | jq -r .message) == *commission* ]] && check "closing again asks for the proof again"
@@ -84,13 +86,13 @@ echo "Owner"
 OWNERS_INV=$(req GET "/contracts/$CID" "$MONA" | jq -r '.contract.inventory[0].invoice'); [[ $OWNERS_INV == fridge.pdf ]] && check "owner attaches an invoice"
 req PUT /admin/settings "$ADMIN" '{"owner_commission_pct":1,"tenant_commission_pct":2.5}' >/dev/null
 ACT=$(req POST "/contracts/$CID/approve" "$MONA")
-[[ $(echo "$ACT" | jq -r .status) == active && $(echo "$ACT" | jq .owner_commission) == 2880 && $(echo "$ACT" | jq .tenant_commission) == 7200 ]] && check "approve → active, commissions from settings (1% owner, 2.5% tenant)"
+[[ $(echo "$ACT" | jq -r .status) == active && $(echo "$ACT" | jq .owner_commission) == 0 && $(echo "$ACT" | jq .tenant_commission) == 7200 ]] && check "approve → active, commissions at the apartment's own rates (0% owner, 2.5% tenant)"
 PAYS=$(req GET "/contracts/$CID" "$MONA" | jq -c '[.payments[].amount]'); [[ $PAYS == "[72000,72000,72000,72000]" ]] && check "plan every 3 months → 4 payments of 3 months' rent"
 DASH=$(req GET /owner/dashboard "$OWNER")
 [[ $(echo "$DASH" | jq '[.attention[] | select(.kind=="claim")] | length') == 1 ]] && check "dashboard: proof waiting for approval"
 [[ $(echo "$DASH" | jq '[.attention[] | select(.kind=="late")] | length') -ge 1 ]] && check "dashboard: late rent"
 OAPTS=$(req GET "/owner/apartments" "$OWNER")
-[[ $(echo "$OAPTS" | jq length) == 5 && $(echo "$DASH" | jq '.phase_counts.rented') -ge 1 ]] && check "owner apartments list with phases and filter counts"
+[[ $(echo "$OAPTS" | jq length) == 6 && $(echo "$DASH" | jq '.phase_counts.rented') -ge 1 ]] && check "owner apartments list with phases and filter counts"
 [[ $(req GET "/owner/apartments?limit=2&offset=2" "$OWNER" | jq length) == 2 && $(req GET "/owner/apartments?phase=rented" "$OWNER" | jq '[.[] | select(.phase!="rented")] | length') == 0 ]] && check "owner list pages 20 at a time and filters by phase"
 A2=$(req GET "/owner/apartments?phase=rented" "$OWNER" | jq -r '.[0].apartment.id')
 APAGE=$(req GET "/owner/apartments/$A2" "$OWNER"); [[ $(echo "$APAGE" | jq '.lease.payments | length') == 12 ]] && check "apartment page: lease with 12 payments"
@@ -118,5 +120,5 @@ req PUT /admin/email-rules "$ADMIN" '[{"event":"deal_stage","role":"owner","enab
 [[ $(req GET /admin/email-rules "$ADMIN" | jq '.[] | select(.event=="deal_stage") | .roles.owner.enabled') == false ]] && check "turn an email off"
 sleep 1; [[ $(req GET /admin/email-log "$ADMIN" | jq length) -ge 5 ]] && check "emails are logged"
 req PUT /admin/settings "$ADMIN" '{"owner_commission_pct":0,"tenant_commission_pct":2.5}' >/dev/null
-[[ $(req GET /admin/overview "$ADMIN" | jq .owner_commission_total) -ge 2880 ]] && check "overview totals the commissions"
+[[ $(req GET /admin/overview "$ADMIN" | jq .tenant_commission_total) -ge 7200 ]] && check "overview totals the commissions"
 echo; echo "All $pass checks passed."

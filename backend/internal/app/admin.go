@@ -45,7 +45,7 @@ func (s *Server) getSettings(w http.ResponseWriter, r *http.Request, _ *User) {
 	ok(w, st, err)
 }
 
-// PUT /admin/settings {owner_commission_pct, tenant_commission_pct}: used for every contract activated from now on.
+// PUT /admin/settings {owner_commission_pct, tenant_commission_pct}: stamped on apartments created from now on.
 func (s *Server) putSettings(w http.ResponseWriter, r *http.Request, u *User) {
 	var in Settings
 	if err := readJSON(r, &in); err != nil {
@@ -207,7 +207,7 @@ func (s *Server) adminApartments(w http.ResponseWriter, r *http.Request, _ *User
 		var broker *string
 		if err := rows.Scan(&a.ID, &a.OwnerID, &a.BrokerID, &a.Status, &a.UnitType, &a.AreaName, &a.AreaShort, &a.AddressKind, &a.Address,
 			&a.Lat, &a.Lng, &a.Sqm, &a.Floor, &a.Beds, &a.Baths, &a.Receptions, &a.Balconies, &a.Furnishing, &a.Kitchen, &a.Amenities, &a.Rent,
-			&a.DepositMonths, &a.MinContract, &a.PayEvery, &a.AvailableFrom, &a.Suits, &a.Pets, &a.Description, &a.Photos, &a.Views, &a.CreatedAt,
+			&a.DepositMonths, &a.MinContract, &a.PayEvery, &a.AvailableFrom, &a.Suits, &a.Pets, &a.Description, &a.Photos, &a.Views, &a.CreatedAt, &a.OwnerCommissionPct, &a.TenantCommissionPct,
 			&owner, &broker); err != nil {
 			writeErr(w, err)
 			return

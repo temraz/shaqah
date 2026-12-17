@@ -13,7 +13,6 @@ import { Cover, Facts, StatusPill, aptTitle } from '@/features/shared/apartment'
 import { OpportunityBoard } from '@/features/broker/Board';
 import { ContractBuilder } from '@/features/contracts/ContractBuilder';
 import { ContractPanel, useAct } from './RentPages';
-import { useConfig } from '@/api/hooks';
 import { OwnerPayout } from '@/features/shared/MoneyBreakdown';
 
 interface OwnerApartmentData {
@@ -34,7 +33,6 @@ export function OwnerApartmentPage() {
   const { id } = useParams();
   const { t, lang } = useT();
   const act = useAct();
-  const cfg = useConfig();
   const q = useOwnerApartment(id);
   if (q.isLoading) return <LoadingView />;
   if (!q.data) return <Navigate to="/owner" replace />;
@@ -133,7 +131,7 @@ export function OwnerApartmentPage() {
           </div>
         </div>
         </div>
-        {!contract && a.rent ? <OwnerPayout a={a} pct={cfg.data?.owner_commission_pct ?? 0} className="mt-4 border-t border-line pt-4" /> : null}
+        {!contract && a.rent ? <OwnerPayout a={a} pct={a.owner_commission_pct} className="mt-4 border-t border-line pt-4" /> : null}
       </Card>
 
       {phase === 'draft' && (

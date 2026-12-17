@@ -357,11 +357,12 @@ func (s *Server) deleteDraft(w http.ResponseWriter, r *http.Request, u *User) {
 	ok(w, map[string]bool{"deleted": true}, err)
 }
 
-// activate makes a contract the active lease: payment schedule, commissions from settings, apartment rented.
+// activate makes a contract the active lease: payment schedule, commissions at the apartment's rates, apartment rented.
 // The deal itself is closed (Won) by the property manager with the commission proofs, not here.
 func (s *Server) activate(ctx context.Context, t pgx.Tx, c *Contract) error {
-	st, err := s.loadSettings(ctx)
-	if err != nil {
+	// The rates stamped on the apartment when it was listed, not today's settings.
+	var st Settings
+	if err := t.QueryRow(ctx, `SELECT owner_commission_pct::float8, tenant_commission_pct::float8 FROM apartments WHERE id=$1`, c.ApartmentID).Scan(&st.OwnerPct, &st.TenantPct); err != nil {
 		return err
 	}
 	yearly := float64(c.Rent * 12)

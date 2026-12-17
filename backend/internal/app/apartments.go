@@ -47,18 +47,21 @@ type Apartment struct {
 	Photos        []string `json:"photos"`
 	Views         int      `json:"views"`
 	CreatedAt     string   `json:"created_at"`
+	// Commission rates stamped when the apartment was created (% of a year's rent).
+	OwnerCommissionPct  float64 `json:"owner_commission_pct"`
+	TenantCommissionPct float64 `json:"tenant_commission_pct"`
 }
 
 const aptCols = `a.id::text, a.owner_id::text, a.broker_id::text, a.status, a.unit_type, a.area_name, a.area_short, a.address_kind, a.address,
 	a.lat, a.lng, a.sqm, a.floor, a.beds, a.baths, a.receptions, a.balconies, a.furnishing, a.kitchen, a.amenities, a.rent,
 	a.deposit_months, a.min_contract, a.pay_every, COALESCE(to_char(a.available_from,'YYYY-MM-DD'),''), a.suits, a.pets,
-	a.description, a.photos, a.views, to_char(a.created_at,'YYYY-MM-DD')`
+	a.description, a.photos, a.views, to_char(a.created_at,'YYYY-MM-DD'), a.owner_commission_pct::float8, a.tenant_commission_pct::float8`
 
 func scanApt(row pgx.Row) (*Apartment, error) {
 	a := &Apartment{}
 	err := row.Scan(&a.ID, &a.OwnerID, &a.BrokerID, &a.Status, &a.UnitType, &a.AreaName, &a.AreaShort, &a.AddressKind, &a.Address,
 		&a.Lat, &a.Lng, &a.Sqm, &a.Floor, &a.Beds, &a.Baths, &a.Receptions, &a.Balconies, &a.Furnishing, &a.Kitchen, &a.Amenities, &a.Rent,
-		&a.DepositMonths, &a.MinContract, &a.PayEvery, &a.AvailableFrom, &a.Suits, &a.Pets, &a.Description, &a.Photos, &a.Views, &a.CreatedAt)
+		&a.DepositMonths, &a.MinContract, &a.PayEvery, &a.AvailableFrom, &a.Suits, &a.Pets, &a.Description, &a.Photos, &a.Views, &a.CreatedAt, &a.OwnerCommissionPct, &a.TenantCommissionPct)
 	return a, err
 }
 
@@ -68,7 +71,7 @@ func scanAptWith(row pgx.Row) (*Apartment, string, error) {
 	var extra string
 	err := row.Scan(&a.ID, &a.OwnerID, &a.BrokerID, &a.Status, &a.UnitType, &a.AreaName, &a.AreaShort, &a.AddressKind, &a.Address,
 		&a.Lat, &a.Lng, &a.Sqm, &a.Floor, &a.Beds, &a.Baths, &a.Receptions, &a.Balconies, &a.Furnishing, &a.Kitchen, &a.Amenities, &a.Rent,
-		&a.DepositMonths, &a.MinContract, &a.PayEvery, &a.AvailableFrom, &a.Suits, &a.Pets, &a.Description, &a.Photos, &a.Views, &a.CreatedAt, &extra)
+		&a.DepositMonths, &a.MinContract, &a.PayEvery, &a.AvailableFrom, &a.Suits, &a.Pets, &a.Description, &a.Photos, &a.Views, &a.CreatedAt, &a.OwnerCommissionPct, &a.TenantCommissionPct, &extra)
 	return a, extra, err
 }
 
@@ -262,12 +265,7 @@ func (s *Server) getApartment(w http.ResponseWriter, r *http.Request, u *User) {
 			out["broker"] = map[string]string{"id": b.ID, "name": b.Name}
 		}
 	}
-	st, err := s.loadSettings(ctx)
-	if err != nil {
-		writeErr(w, err)
-		return
-	}
-	out["move_in"] = moveInCosts(a, st.TenantPct)
+	out["move_in"] = moveInCosts(a)
 	if u != nil && u.Role == "tenant" {
 		var saved bool // saved_apartments_pkey
 		_ = s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM saved_apartments WHERE tenant_id=$1 AND apartment_id=$2)`, u.ID, a.ID).Scan(&saved)
@@ -290,8 +288,9 @@ func (s *Server) getApartment(w http.ResponseWriter, r *http.Request, u *User) {
 
 var monthsPerPayment = map[string]int{"Monthly": 1, "Every 3 months": 3, "Every 6 months": 6, "Yearly": 12}
 
-// moveInCosts: first payment + deposit + Shaqah's tenant commission (a % of a full year's rent, from settings).
-func moveInCosts(a *Apartment, tenantPct float64) map[string]any {
+// moveInCosts: first payment + deposit + Shaqah's tenant commission (a % of a full year's rent, the apartment's own rate).
+func moveInCosts(a *Apartment) map[string]any {
+	tenantPct := a.TenantCommissionPct
 	rent := 0
 	if a.Rent != nil {
 		rent = *a.Rent

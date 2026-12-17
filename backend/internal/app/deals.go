@@ -106,7 +106,7 @@ func (s *Server) myVisits(w http.ResponseWriter, r *http.Request, u *User) {
 		if err := rows.Scan(&v.ID, &v.ApartmentID, &v.TenantID, &v.Date, &v.Slot, &v.Note, &v.Status, &v.CreatedAt, &v.OpportunityID,
 			&a.ID, &a.OwnerID, &a.BrokerID, &a.Status, &a.UnitType, &a.AreaName, &a.AreaShort, &a.AddressKind, &a.Address,
 			&a.Lat, &a.Lng, &a.Sqm, &a.Floor, &a.Beds, &a.Baths, &a.Receptions, &a.Balconies, &a.Furnishing, &a.Kitchen, &a.Amenities, &a.Rent,
-			&a.DepositMonths, &a.MinContract, &a.PayEvery, &a.AvailableFrom, &a.Suits, &a.Pets, &a.Description, &a.Photos, &a.Views, &a.CreatedAt,
+			&a.DepositMonths, &a.MinContract, &a.PayEvery, &a.AvailableFrom, &a.Suits, &a.Pets, &a.Description, &a.Photos, &a.Views, &a.CreatedAt, &a.OwnerCommissionPct, &a.TenantCommissionPct,
 			&bName, &bPhone); err != nil {
 			writeErr(w, err)
 			return
@@ -525,7 +525,7 @@ type CommissionPart struct {
 }
 
 // dealCommission: what Shaqah expects for a deal, from the contract (if any), the offer or the asking rent,
-// and the commission rates in settings (both are a % of a year's rent).
+// and the apartment's commission rates (both are a % of a year's rent).
 func (s *Server) dealCommission(ctx context.Context, o *Opportunity, a *Apartment) map[string]any {
 	rent := 0
 	if a.Rent != nil {
@@ -537,10 +537,9 @@ func (s *Server) dealCommission(ctx context.Context, o *Opportunity, a *Apartmen
 	if o.Contract != nil {
 		_ = s.db.QueryRow(ctx, `SELECT rent FROM contracts WHERE id=$1`, o.Contract.ID).Scan(&rent)
 	}
-	st, _ := s.loadSettings(ctx)
-	tenant := int(math.Round(float64(rent*12) * st.TenantPct / 100))
-	owner := int(math.Round(float64(rent*12) * st.OwnerPct / 100))
-	return map[string]any{"rent": rent, "tenant_pct": st.TenantPct, "owner_pct": st.OwnerPct, "tenant": tenant, "owner": owner, "total": tenant + owner}
+	tenant := int(math.Round(float64(rent*12) * a.TenantCommissionPct / 100))
+	owner := int(math.Round(float64(rent*12) * a.OwnerCommissionPct / 100))
+	return map[string]any{"rent": rent, "tenant_pct": a.TenantCommissionPct, "owner_pct": a.OwnerCommissionPct, "tenant": tenant, "owner": owner, "total": tenant + owner}
 }
 
 // POST /opportunities/{id}/win {tenant:{method,files}, owner:{method,files}, note}: closes the deal as Won.

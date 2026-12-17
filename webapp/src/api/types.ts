@@ -52,6 +52,9 @@ export interface Apartment extends ApartmentInput {
   broker_id: string | null;
   status: ApartmentStatus;
   created_at: string;
+  /** Commission rates stamped when the apartment was created (% of a year's rent). */
+  owner_commission_pct: number;
+  tenant_commission_pct: number;
   views: number;
 }
 

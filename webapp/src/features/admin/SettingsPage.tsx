@@ -79,7 +79,7 @@ function Commission({ st }: { st: Settings }) {
         <Percent className="h-5 w-5 text-accent" aria-hidden />
         <h2 className="text-h2">{t('Commission')}</h2>
       </div>
-      <p className="mt-1 text-small text-muted">{t('A percentage of a full year’s rent, taken once when the contract is signed.')}</p>
+      <p className="mt-1 text-small text-muted">{t('A percentage of a full year’s rent, taken once when the contract is signed. New rates apply only to apartments listed after you save; existing apartments keep the rates they were listed with.')}</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field label={t('From the owner')} hint={t('e.g. on {x} a month: {y}', { x: money(lang, sample), y: money(lang, Math.round((sample * 12 * (pct(owner) || 0)) / 100)) })}>
           {(id, d) => <Input id={id} aria-describedby={d} inputMode="decimal" ltr suffix="%" value={owner} onChange={(e) => setOwner(e.target.value)} />}
